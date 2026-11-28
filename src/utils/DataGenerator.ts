@@ -116,6 +116,14 @@ export class DataGenerator {
         return faker.helpers.arrayElement(items);
     }
 
+    /**
+     * Free text for a "Notes" / "Comments" / "Description" field. One sentence by
+     * default; pass `count` for a longer block.
+     */
+    static notes(count = 1): string {
+        return faker.lorem.sentences(count);
+    }
+
     // ---------- composites ----------
 
     /** Customer info for the TTACart checkout step-one form. */

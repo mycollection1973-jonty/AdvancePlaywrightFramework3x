@@ -30,13 +30,13 @@ npx playwright test
 
 ```
 src/
-├── ai/           LLM gateway, agent factory (`agents/`), prompts + schemas (`prompts/`)
+├── ai/           LLM gateways (`LLMGateway.ts`, `LLGateway.ts`), agent factory (`agents/`), prompts + schemas (`prompts/`)
 ├── api/          API clients (`BookingApi.ts` — the restful-booker booking client)
-├── config/       `env.ts` (`envOr`), `credentials.ts`, per-environment URLs
+├── config/       `env.ts` (`envOr`, `requireEnv`, `assertEnv`), `credentials.ts`, per-environment URLs
 ├── fixtures/     custom Playwright fixtures (`test-base.ts`, `booker.fixture.ts`)
 ├── pages/        Page Object Model (BasePage + TTACart pages)
-├── testdata/     test data (`logintestdata.json`, `booking.data.ts`)
-├── tests/        spec files — `e2e/` for the UI flows, `apiTests/` for the API ones
+├── testdata/     test data (`logintestdata.json`, `booking.data.ts`, JSON schemas in `jsonschema/`)
+├── tests/        spec files — `e2e/` UI flows, `apiTests/` the API levels, `aiTests/` agent demos, `tta-bank/`
 └── utils/        locator wrapper, `ApiHelper`, logger, `visualSteps`, `DataGenerator`, data readers, CustomReporter
 playwright.config.ts
 tsconfig.json
@@ -98,6 +98,22 @@ Logins here read `src/testdata/logintestdata.json`; use `credentials` from `src/
 
 `bookerToken` resolves once, before the test body runs, so it cannot notice a token that expires mid-test. That recovery lives in `BookingApi.sendAuthed()`: omit the token argument on a mutating call and it re-auths on a `403` and retries. Ask for `bookerToken` when you want the token value itself — to log it, pass it on, or assert on it.
 
+## UI tests
+
+`src/tests/` holds the browser specs outside the API and AI folders:
+
+| Spec | Covers |
+| --- | --- |
+| `login.spec.ts` | Plain POM login — `LoginPage.open()` then `loginAs()` |
+| `login2.spec.ts` | The same login as explicit `test.step`s with logging |
+| `e2e/e2e-checkout.spec.ts` | Checkout on the page objects plus `DataGenerator` |
+| `e2e/e2e-checkout_validFixture.spec.ts` | Checkout and the locked-out login, both driven by fixtures |
+| `e2e/e2e-checkout.-with-visualStep.spec.ts` | Checkout where every step is a `visualStep` |
+| `e2e/e2e-checkout_validFixture_PonyTail_Review.spec.ts` | Leaner rewrite of the fixture checkout |
+| `tta-bank/ttabank.spec.ts` | TTA Bank app — login, balance, a transfer and the resulting passbook row |
+
+`ttabank.spec.ts` hard-codes its own URL rather than using `baseURL`, and ends on `page.pause()`, so it is meant for headed, interactive runs.
+
 ## API tests
 
 `src/tests/apiTests/` holds the API specs. They drive endpoints with Playwright's built-in `request` fixture and call relative paths, so — exactly like the UI specs — they resolve against `use.baseURL`:
@@ -113,6 +129,9 @@ Logins here read `src/testdata/logintestdata.json`; use `credentials` from `src/
 | `02_restfulbooker_apiHelper/02_01_create-booking.spec.ts` | Create a booking through `ApiHelper` |
 | `02_restfulbooker_apiHelper/02_02_update-booking.spec.ts` | Update that booking, sending the token as a cookie header |
 | `03_restfulbooker_fixture_e2e/03-01_booking-crud-e2e.spec.ts` | Full lifecycle — create, update, read back, delete |
+| `03_restfulbooker_fixture_e2e/03-01_booking-crud-e2e_PonyTail_Review.spec.ts` | The same lifecycle, tightened up |
+| `04_jsonpathplus/04_01_booking-crud-e2e.spec.ts` | The fixture lifecycle with fields read through `JSONPath` |
+| `05_ajv_jsonschema_validator/05_01_booking-crud-e2e.spec.ts` | The same, with the response validated against `testdata/jsonschema/booking.schema.json` via Ajv |
 
 ### The three levels
 
@@ -148,6 +167,21 @@ Three agents run today. Each one is **a prompt file plus an output schema**, exe
 | **Self-heal** | `selfheal.prompt.md` + `selfheal.schema.json` | a locator finds nothing | the `self-heal` attachment → **Self-Heal** tab |
 
 All of them go through `src/ai/LLMGateway.ts`, so the provider is a configuration choice rather than an agent decision: `LLM_PROVIDER` names one, `<PROVIDER>_API_KEY` supplies the key, and `LLM_ALLOWED_PROVIDERS` is the company allowlist. Groq, OpenRouter, OpenAI, Anthropic and DeepSeek share only two wire formats, so the gateway is one registry plus two request builders — not five clients.
+
+`src/ai/LLGateway.ts` is a second, smaller gateway (`askJson<T>(prompt, { provider, system })`) written as a single-call reference. Nothing imports it yet — the agents use `LLMGateway`. Its names differ: `AI_PROVIDER` rather than `LLM_PROVIDER`, and no allowlist, retry or base-URL override.
+
+### Running the AI specs
+
+`src/tests/aiTests/` holds the demos behind the reporter tabs. Each skips cleanly when no key is configured (`llm-gateway.spec.ts` also skips when neither a key nor `LLM_PROVIDER` is set):
+
+| Spec | Shows |
+| --- | --- |
+| `llm-gateway.spec.ts` | `extractJson` fence/chatter handling, and generating + saving login data |
+| `e2e-checkout_DataGenAI.spec.ts` | Checkout with customer details from the DataGen agent |
+| `e2e-checkout_validFixture_DataGenAI.spec.ts` | The same on the `validLogin` fixture |
+| `e2e-checkout-failure.spec.ts` | Fails on purpose, so the AI Verdict tab has something to fill |
+| `e2e-checkout-flaky.spec.ts` | Flips between runs, for the Flaky tab |
+| `e2e-checkout-selfheal.spec.ts` | A dead locator the self-heal agent recovers |
 
 ### How an agent is built
 
@@ -252,9 +286,19 @@ The AI tabs are fed by the agents described under [AI agents](#ai-agents). The v
 | `ATTACH_SCREENSHOTS` | `true` makes `visualStep` attach a screenshot per step |
 | `BOOKER_USERNAME`, `BOOKER_PASSWORD` | Credentials for the restful-booker specs (defaults `admin` / `password123`) |
 | `CHECKOUT_FIRST_NAME`, `CHECKOUT_LAST_NAME`, `CHECKOUT_POSTAL_CODE` | Optional overrides for `DataGenerator.checkoutCustomerFromEnv()` |
+| `TTA_BANK_EMAIL` | Email shown by the TTA Bank spec (defaults `priya.tester@ttabank.in`) |
+| `LLM_PROVIDER` | Which LLM the agents call (`groq`, `openrouter`, `openai`, `anthropic`, `deepseek`) |
+| `LLM_ALLOWED_PROVIDERS` | Company allowlist for the agents; empty means all are allowed |
+| `LLM_BASE_URL`, `LLM_TIMEOUT_MS`, `LLM_MAX_RETRIES` | Gateway override for the endpoint, per-request timeout and retry count |
+| `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY` | Provider keys; the first one set is used when `LLM_PROVIDER` is unset |
+| `GROQ_MODEL`, `OPENROUTER_MODEL`, `OPENAI_MODEL`, `ANTHROPIC_MODEL`, `DEEPSEEK_MODEL` | Override a provider's default model id |
+| `OPENROUTER_APP_NAME`, `OPENROUTER_SITE_URL` | Optional attribution headers for OpenRouter |
+| `AI_PROVIDER` | Only read by the standalone `LLGateway.ts` demo gateway |
 | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` | Only for `dbReader.ts` |
 
-`playwright.config.ts` loads `.env` with `dotenv` at startup and sets `use.baseURL` from `resolveBaseURL()` — `BASE_URL` first, otherwise the per-environment URL for `TTA_ENV`. Page objects navigate with relative `PATH` values, so `baseURL` is what makes them reach TTACart. Runs are headed locally and headless in CI (`headless: !!process.env.CI`), with one worker and two retries on CI.
+`src/config/env.ts` exposes three accessors: `envOr(key, fallback)` for optional values, `requireEnv(key)` which throws on a missing or blank key, and `assertEnv(...keys)` which reports every missing key in one error. Importing the module also runs `dotenv.config()` once, so code outside the Playwright config sees `.env` too; real shell/CI variables still win.
+
+`playwright.config.ts` loads `.env` with `dotenv` at startup and sets `use.baseURL` from `resolveBaseURL()` — `BASE_URL` first, otherwise the per-environment URL for `TTA_ENV`. Page objects navigate with relative `PATH` values, so `baseURL` is what makes them reach TTACart. Runs are headed locally and headless in CI (`headless: !!process.env.CI`), with one worker and two retries on CI. The reporter chain is `line`, `allure-playwright`, then the custom reporter.
 
 ## Useful commands
 
@@ -264,6 +308,7 @@ npx playwright test --project=chromium       # single browser
 npx playwright test --ui                     # interactive UI mode
 npx playwright test --reporter=list          # console only, writes no report
 npx playwright test src/tests/apiTests       # API specs (needs the BASE_URL override, see API tests)
+npx playwright test src/tests/aiTests        # AI agent demos (skips without a provider key)
 npx playwright show-report                   # built-in HTML reporter (when enabled)
 npx tsc --noEmit                             # typecheck
 ```
