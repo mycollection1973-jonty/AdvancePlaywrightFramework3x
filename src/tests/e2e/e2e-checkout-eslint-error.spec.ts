@@ -32,8 +32,9 @@ test.describe('@P0 @Regression E2E @Checkout eslint demo', () => {
 
         // playwright/no-wait-for-timeout — a hard sleep is the flakiest thing a
         // spec can do; wait on the locator instead.
+       // /* eslint-disable */
         await page.waitForTimeout(3000);
-
+       // /* eslint-enable */
         await inventoryPage.open();
         await inventoryPage.addToCart(FIRST_ITEM_ID);
         await cartPage.open();
