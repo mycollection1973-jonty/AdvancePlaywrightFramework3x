@@ -43,8 +43,19 @@ npx playwright test
 `expect-expect` also accepts this framework's page-object assertions (`assertLoaded`, `assertOrderComplete`, `expectedErrorContains`, `waitForLoginButtonHidden`), since a spec's assertions usually live in the page objects. The one deliberate exception is `aiTests/e2e-checkout-failure.spec.ts`: it fails on purpose and has nothing to assert.
 
 ```bash
-npm run lint        # eslint .
+npm run lint        # eslint . (skips the deliberately-broken demo below)
 npm run lint:fix    # same, applying the fixable rules
+npm run lint:demo   # eslint on the demo spec only, to see every rule fire
+```
+
+### Exercising the lint
+
+`src/tests/e2e/e2e-checkout-eslint-error.spec.ts` is deliberately broken: each block trips a different rule (`no-wait-for-timeout`, `prefer-web-first-assertions`, `no-useless-await`, `no-force-option`, `no-element-handle`, `prefer-to-have-length`, `no-page-pause`, `no-explicit-any`, `expect-expect`). Run `npm run lint:demo` to see all 13 findings; fixing them deletes the demo.
+
+It is excluded from `npm run lint` and therefore from CI, and its tests carry an "eslint demo" title so a test run can skip them:
+
+```powershell
+npx playwright test --grep-invert "eslint demo"
 ```
 
 TypeScript 7 is the native port and ships no compiler API, which `typescript-eslint` still needs. So `package.json` aliases `typescript` to `@typescript/typescript6` for the parser and keeps TypeScript 7 under `@typescript/native` for `npx tsc` — the [side-by-side setup](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6-0) the TypeScript team recommends.
@@ -133,6 +144,7 @@ Logins here read `src/testdata/logintestdata.json`; use `credentials` from `src/
 | `e2e/e2e-checkout_validFixture.spec.ts` | Checkout and the locked-out login, both driven by fixtures |
 | `e2e/e2e-checkout.-with-visualStep.spec.ts` | Checkout where every step is a `visualStep` |
 | `e2e/e2e-checkout_validFixture_PonyTail_Review.spec.ts` | Leaner rewrite of the fixture checkout |
+| `e2e/e2e-checkout-eslint-error.spec.ts` | Deliberately broken lint demo — see [Exercising the lint](#exercising-the-lint) |
 | `tta-bank/ttabank.spec.ts` | TTA Bank app — login, balance, a transfer and the resulting passbook row |
 
 `ttabank.spec.ts` hard-codes its own URL rather than using `baseURL`, and ends on `page.pause()`, so it is meant for headed, interactive runs.

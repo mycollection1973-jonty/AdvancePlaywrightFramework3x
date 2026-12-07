@@ -4,8 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint": "eslint . --ignore-pattern src/tests/e2e/e2e-checkout-eslint-error.spec.ts",
+    "lint:fix": "eslint . --fix --ignore-pattern src/tests/e2e/e2e-checkout-eslint-error.spec.ts",
+    "lint:demo": "eslint src/tests/e2e/e2e-checkout-eslint-error.spec.ts"
   },
   "keywords": [],
   "type": "commonjs",
