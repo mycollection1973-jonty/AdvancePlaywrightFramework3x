@@ -43,16 +43,16 @@ npx playwright test
 `expect-expect` also accepts this framework's page-object assertions (`assertLoaded`, `assertOrderComplete`, `expectedErrorContains`, `waitForLoginButtonHidden`), since a spec's assertions usually live in the page objects. The one deliberate exception is `aiTests/e2e-checkout-failure.spec.ts`: it fails on purpose and has nothing to assert.
 
 ```bash
-npm run lint        # eslint . (skips the deliberately-broken demo below)
+npm run lint        # eslint . — exits 0 (the broken demo below is excluded in the config)
 npm run lint:fix    # same, applying the fixable rules
-npm run lint:demo   # eslint on the demo spec only, to see every rule fire
+npm run lint:demo   # eslint.demo.config.mjs — reports the demo's 14 findings
 ```
 
 ### Exercising the lint
 
-`src/tests/e2e/e2e-checkout-eslint-error.spec.ts` is deliberately broken: each block trips a different rule (`no-wait-for-timeout`, `prefer-web-first-assertions`, `no-useless-await`, `no-force-option`, `no-element-handle`, `prefer-to-have-length`, `no-page-pause`, `no-explicit-any`, `expect-expect`). Run `npm run lint:demo` to see all 13 findings; fixing them deletes the demo.
+`src/tests/e2e/e2e-checkout-eslint-error.spec.ts` is deliberately broken: each block trips a different rule (`no-wait-for-timeout`, `prefer-web-first-assertions`, `no-useless-await`, `no-unused-locators`, `no-force-option`, `no-element-handle`, `prefer-to-have-length`, `no-page-pause`, `no-explicit-any`, `no-unused-vars`, `expect-expect`). `npm run lint:demo` shows all 14 findings; fixing them deletes the demo.
 
-It is excluded from `npm run lint` and therefore from CI, and its tests carry an "eslint demo" title so a test run can skip them:
+The ignore lives in `eslint.config.mjs`, so plain `eslint .` (and the CI lint step) stays green, and `eslint.demo.config.mjs` reuses that config's exported rule set without the ignore. The demo's tests also carry an "eslint demo" title, so a test run can skip them:
 
 ```powershell
 npx playwright test --grep-invert "eslint demo"

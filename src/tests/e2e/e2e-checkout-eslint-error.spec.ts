@@ -7,8 +7,8 @@
  * lint output doubles as documentation of what the plugin catches. Do NOT
  * "fix" the findings; fixing them deletes the demo.
  *
- * Lint just this file:
- *   npx eslint src/tests/e2e/e2e-checkout-eslint-error.spec.ts
+ * Lint just this file (it is excluded from `eslint .` on purpose):
+ *   npm run lint:demo
  *
  * Keep it out of a test run:
  *   npx playwright test --grep-invert "eslint demo"
@@ -40,15 +40,15 @@ test.describe('@P0 @Regression E2E @Checkout eslint demo', () => {
 
         // playwright/prefer-web-first-assertions — innerText() + toBe() has a
         // built-in replacement that retries.
-        const rowCount = await page.locator('[data-test="cart-row"]').innerText();
-        await expect(rowCount).toBe('1');
+        const rowText = await page.locator('[data-test="cart-row"]').innerText();
+        await expect(rowText).toBe('1');
 
-        // playwright/no-useless-await — a Locator is not a promise, so the await
-        // does nothing except hide the mistake.
+        // playwright/no-useless-await + playwright/no-unused-locators — a Locator
+        // is not a promise, and this one is never used.
         const removeButton = await page.locator(`[data-test="remove-${FIRST_ITEM_ID}"]`);
 
         // playwright/no-force-option — force: true hides the real failure.
-        await removeButton.click({ force: true });
+        await page.locator(`[data-test="remove-${FIRST_ITEM_ID}"]`).click({ force: true });
 
         // playwright/no-element-handle — the old ElementHandle API instead of
         // page.locator() (prefer-locator, which says the same, is not enabled by
@@ -63,8 +63,8 @@ test.describe('@P0 @Regression E2E @Checkout eslint demo', () => {
         // playwright/no-page-pause — would hang a CI run forever.
         await page.pause();
 
-        // @typescript-eslint/no-explicit-any, no-useless-assignment and
-        // no-unused-vars — a plain TypeScript lint catches these.
+        // @typescript-eslint/no-explicit-any and @typescript-eslint/no-unused-vars
+        // — a plain TypeScript lint catches these.
         let customer: any = DataGenerator.checkoutCustomer();
         const unusedCustomer = DataGenerator.checkoutCustomer();
         void unusedCustomer;
