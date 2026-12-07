@@ -21,10 +21,6 @@
 import { test, expect } from '@fixtures/test-base';
 import { credentials } from '@config/credentials';
 import { createLogger } from '@utils/logger';
-import { InventoryPage } from '@pages/InventoryPage';
-import { CheckoutStepOnePage } from '@pages/CheckoutStepOnePage';
-import { CheckoutStepTwoPage } from '@pages/CheckoutStepTwoPage';
-import { CheckoutCompletePage } from '@pages/CheckoutCompletePage';
 import { DataGenerator } from '@utils/DataGenerator';
 import { visualStep } from '@utils/visualSteps';
 

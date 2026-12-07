@@ -8,19 +8,19 @@ export interface TestDataRow{
 }
 
 export function readCSV(filepath : string) : TestDataRow[]{
-    let fullPath = path.resolve(filepath);
-    let content = fs.readFileSync(fullPath, 'utf-8');
-    let lines = content.trim().split("\n");
+    const fullPath = path.resolve(filepath);
+    const content = fs.readFileSync(fullPath, 'utf-8');
+    const lines = content.trim().split("\n");
 
     //First line is header
-    let headers = lines[0].split(",");
+    const headers = lines[0].split(",");
 
     //Remaing lines are data
-    let data : TestDataRow[] = [];
+    const data : TestDataRow[] = [];
     for (let i=1;i<lines.length;i++)
     {
-        let values = lines[i].split(",");
-        let row : TestDataRow = {};
+        const values = lines[i].split(",");
+        const row : TestDataRow = {};
         for(let j=0;j<headers.length;j++)
         {
             row[headers[j].trim()] = values[j]?.trim() || "";

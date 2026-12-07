@@ -8,6 +8,7 @@ End-to-end test automation framework built on [Playwright Test](https://playwrig
 | --- | --- |
 | Test runner | `@playwright/test` |
 | Language | TypeScript 7 (`npx tsc --noEmit` for a typecheck) |
+| Lint | `eslint` + `eslint-plugin-playwright` + `typescript-eslint` |
 | Env config | `dotenv` |
 | Test data | `exceljs`, `js-yaml`, `csv-parse`, `mysql2`, `@faker-js/faker` |
 | API / JSON checks | `jsonpath-plus`, `ajv` + `ajv-formats` |
@@ -25,6 +26,28 @@ Create a `.env` in the project root (see [Environment variables](#environment-va
 ```bash
 npx playwright test
 ```
+
+## Linting
+
+`eslint.config.mjs` layers three presets: `@eslint/js` recommended, `typescript-eslint` recommended, and `eslint-plugin-playwright`'s `flat/recommended` scoped to `src/tests/**`. The Playwright rules are what a plain TypeScript lint cannot see:
+
+| Rule | Why it matters here |
+| --- | --- |
+| `no-wait-for-timeout` | A hard sleep is the flakiest thing a spec can do; wait on the locator instead |
+| `expect-expect` | A test that can never fail is worse than no test |
+| `no-identical-title` | Duplicate titles make the custom report ambiguous and the flaky diff useless |
+| `prefer-web-first-assertions` | `innerText()` + `toBe()` becomes `toHaveText()` |
+| `no-useless-await` | `await page.locator(...)` is not a promise |
+| `valid-title`, `valid-expect`, `no-standalone-expect` | Catch malformed `test`/`expect` calls before they silently pass |
+
+`expect-expect` also accepts this framework's page-object assertions (`assertLoaded`, `assertOrderComplete`, `expectedErrorContains`, `waitForLoginButtonHidden`), since a spec's assertions usually live in the page objects. The one deliberate exception is `aiTests/e2e-checkout-failure.spec.ts`: it fails on purpose and has nothing to assert.
+
+```bash
+npm run lint        # eslint .
+npm run lint:fix    # same, applying the fixable rules
+```
+
+TypeScript 7 is the native port and ships no compiler API, which `typescript-eslint` still needs. So `package.json` aliases `typescript` to `@typescript/typescript6` for the parser and keeps TypeScript 7 under `@typescript/native` for `npx tsc` — the [side-by-side setup](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6-0) the TypeScript team recommends.
 
 ## Project structure
 

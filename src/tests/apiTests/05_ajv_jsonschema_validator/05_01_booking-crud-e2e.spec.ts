@@ -26,8 +26,6 @@ addFormats(ajv); // teaches Ajv the `format: "date"` rule the schema uses
 const validateBooking = ajv.compile(bookingSchema);
 
 test.describe.serial('@e2e @P0 Level 3 - Booking lifecycle (BookingApi fixture)', () => {
-    let bookingId: number;
-
     test('create a booking', async ({ bookingApi }) => {
         const payload = buildBookingFromGenerator({ firstname: 'E2E', lastname: 'Journey' });
         const response = await bookingApi.createBooking(payload);

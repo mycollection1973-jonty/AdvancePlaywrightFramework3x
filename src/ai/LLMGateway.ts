@@ -445,7 +445,7 @@ export class LLMGateway {
         };
     }
 
-    private async postWithRetry(url: string, headers: Record<string, string>, body: unknown): Promise<any> {
+    private async postWithRetry(url: string, headers: Record<string, string>, body: unknown): Promise<unknown> {
         let lastError: LLMGatewayError | undefined;
 
         for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
@@ -499,21 +499,41 @@ export class LLMGateway {
 // Response parsers
 // ----------------------------------------------------------------------------
 
-function parseOpenAi(json: any): { text: string; usage: LLMUsage } {
-    const content = json?.choices?.[0]?.message?.content;
-    const text = typeof content === 'string' ? content : Array.isArray(content) ? content.map((c: any) => c?.text ?? '').join('') : '';
+/** Reply bodies are untyped provider JSON; read one key at a time rather than asserting a shape. */
+type JsonRecord = Record<string, unknown>;
+
+function obj(value: unknown): JsonRecord {
+    return typeof value === 'object' && value !== null ? (value as JsonRecord) : {};
+}
+
+function arr(value: unknown): unknown[] {
+    return Array.isArray(value) ? value : [];
+}
+
+function parseOpenAi(json: unknown): { text: string; usage: LLMUsage } {
+    const root = obj(json);
+    const message = obj(arr(root.choices)[0])?.message;
+    const content = obj(message).content;
+    const text = typeof content === 'string'
+        ? content
+        : arr(content).map((c) => (typeof obj(c).text === 'string' ? obj(c).text as string : '')).join('');
+    const usage = obj(root.usage);
     return {
         text: text.trim(),
-        usage: { inputTokens: json?.usage?.prompt_tokens, outputTokens: json?.usage?.completion_tokens },
+        usage: { inputTokens: usage.prompt_tokens as number | undefined, outputTokens: usage.completion_tokens as number | undefined },
     };
 }
 
-function parseAnthropic(json: any): { text: string; usage: LLMUsage } {
-    const blocks: any[] = Array.isArray(json?.content) ? json.content : [];
-    const text = blocks.filter((b) => b?.type === 'text').map((b) => b.text).join('');
+function parseAnthropic(json: unknown): { text: string; usage: LLMUsage } {
+    const root = obj(json);
+    const text = arr(root.content)
+        .filter((b) => obj(b).type === 'text')
+        .map((b) => String(obj(b).text ?? ''))
+        .join('');
+    const usage = obj(root.usage);
     return {
         text: text.trim(),
-        usage: { inputTokens: json?.usage?.input_tokens, outputTokens: json?.usage?.output_tokens },
+        usage: { inputTokens: usage.input_tokens as number | undefined, outputTokens: usage.output_tokens as number | undefined },
     };
 }
 

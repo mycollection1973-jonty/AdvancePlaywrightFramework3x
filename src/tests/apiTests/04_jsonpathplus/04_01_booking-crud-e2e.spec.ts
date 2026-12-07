@@ -15,8 +15,6 @@ import { buildBookingFromGenerator } from '@testdata/booking.data';
 import { JSONPath} from 'jsonpath-plus';
 
 test.describe.serial('@e2e @P0 Level 3 - Booking lifecycle (BookingApi fixture)', () => {
-    let bookingId: number;
-
     test('create a booking', async ({ bookingApi }) => {
         const payload = buildBookingFromGenerator({ firstname: 'E2E', lastname: 'Journey' });
         const response = await bookingApi.createBooking(payload);

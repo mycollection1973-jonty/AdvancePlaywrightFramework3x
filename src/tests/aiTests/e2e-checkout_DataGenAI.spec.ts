@@ -37,6 +37,7 @@ test.describe('@P0 @Regression E2E @Checkout Checkout Feature', () => {
         checkoutStepTwoPage,
         checkoutCompletePage,
     }) => {
+        void validLogin;
         test.skip(!isLLMConfigured(), 'Configure LLM_PROVIDER, LLM_MODEL, and its API key to run this AI test.');
 
         await visualStep(page, 'Inventory page: add first item to cart', async () => {

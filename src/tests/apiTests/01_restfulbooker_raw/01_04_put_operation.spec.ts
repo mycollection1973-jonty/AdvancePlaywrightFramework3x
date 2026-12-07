@@ -33,7 +33,7 @@ test.describe('Restful Booker booking API', () => {
         let token = '';
         let bookingId = 0;
 
-        await test.step('Step 1 - Create Auth token', async() => {
+        await test.step('1 - Create Auth token', async() => {
             
             const responseData = await request.post('/auth', {
                 headers,
@@ -50,7 +50,7 @@ test.describe('Restful Booker booking API', () => {
             logger.info('Create auth token for PUT booking flow');
         })
 
-        await test.step('Step 2 - Create booking to create', async() => {
+        await test.step('2 - Create booking to create', async() => {
 
             const responseData = await request.post('/booking', {
                 headers,
@@ -64,7 +64,7 @@ test.describe('Restful Booker booking API', () => {
             logger.info(`Created booking id for update: ${bookingId}`);
         })
 
-        await test.step('Step 3 - Update booking', async() => {
+        await test.step('3 - Update booking', async() => {
 
             const responseData = await request.put(`/booking/${bookingId}`, {
                 headers : {
