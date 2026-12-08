@@ -38,6 +38,7 @@ export const playwrightRules = {
         {
             assertFunctionNames: [
                 'assertLoaded',
+                'assertNoError',
                 'assertOrderComplete',
                 'expectedErrorContains',
                 'waitForLoginButtonHidden',

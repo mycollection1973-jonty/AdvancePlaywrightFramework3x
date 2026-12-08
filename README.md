@@ -142,6 +142,7 @@ Logins here read `src/testdata/logintestdata.json`; use `credentials` from `src/
 | `login2.spec.ts` | The same login as explicit `test.step`s with logging |
 | `e2e/e2e-checkout.spec.ts` | Checkout on the page objects plus `DataGenerator` |
 | `e2e/e2e_login-error-user.spec.ts` | Signs in as `error_user` and confirms the inventory loaded |
+| `e2e/login/login-basic.spec.ts` | 12 atomic login cases — 5 valid sign-ins, 7 invalid ones, each with one assertion |
 | `e2e/e2e-checkout_validFixture.spec.ts` | Checkout and the locked-out login, both driven by fixtures |
 | `e2e/e2e-checkout.-with-visualStep.spec.ts` | Checkout where every step is a `visualStep` |
 | `e2e/e2e-checkout_validFixture_PonyTail_Review.spec.ts` | Leaner rewrite of the fixture checkout |

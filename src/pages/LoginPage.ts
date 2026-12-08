@@ -42,6 +42,25 @@ export class LoginPage extends BasePage {
         await this.goto(LoginPage.PATH);
     }
 
+    async assertLoaded() : Promise<void> {
+        await expect(this.loginButton).toBeVisible();
+    }
+
+    /** Clicks Login without filling anything in. */
+    async submit() : Promise<void> {
+        await this.el.click(this.loginButton);
+    }
+
+    /**
+     * Fills and clicks without waiting for an outcome. Required fields block the
+     * submit in the browser, so neither inventory nor an error box appears.
+     */
+    async attemptLogin(username : string, password : string) : Promise<void> {
+        await this.el.fill(this.usernameInput, username);
+        await this.el.fill(this.passwordInput, password);
+        await this.el.click(this.loginButton);
+    }
+
     async loginAs(username : string, password : string) : Promise<void> {
         this.log.info(`loginAs ${username}`);
         await this.el.fill(this.usernameInput, username);
@@ -64,6 +83,10 @@ export class LoginPage extends BasePage {
     async expectedErrorContains(text : string) : Promise<void> {
         await expect(this.errorBox).toBeVisible();
         await expect(this.errorBox).toContainText(text);
+    }
+
+    async assertNoError() : Promise<void> {
+        await expect(this.errorBox).toBeHidden();
     }
 
 
