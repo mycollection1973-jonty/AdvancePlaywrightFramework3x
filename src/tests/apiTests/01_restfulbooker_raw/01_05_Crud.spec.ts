@@ -2,7 +2,6 @@
 
 import { test, expect} from '@playwright/test';
 import { logger } from '@utils/logger';
-import { envOr } from '@config/env';
 
 interface BookingPayLoad {
 

@@ -22,7 +22,7 @@ export class LoginPage extends BasePage {
     private readonly passwordInput : Locator;
     private readonly loginButton : Locator;
     private readonly errorBox : Locator;
-    private readonly loginCredentialsHint : Locator;
+    private readonly credentialsHint : Locator;
 
     constructor( page : Page )
     {
@@ -31,7 +31,9 @@ export class LoginPage extends BasePage {
         this.passwordInput = page.locator('[data-test="password"]');
         this.loginButton = page.locator('[data-test="login-button"]');
         this.errorBox = page.locator('[data-test="error"]');
-        this.loginCredentialsHint = page.locator('[data-test="login-credentials"]');
+        // The whole hint panel. `[data-test="login-credentials"]` is only the
+        // username <p>; the password sits in the surrounding .login-hint box.
+        this.credentialsHint = page.locator('.login-hint');
     }
 
     async open() : Promise<void> 
@@ -52,6 +54,11 @@ export class LoginPage extends BasePage {
     
     async waitForLoginButtonHidden() : Promise<void> {
         await this.el.waitForHidden(this.loginButton);
+    }
+
+    /** The panel that prints the accepted usernames and the shared password. */
+    credentialsPanel() : Locator {
+        return this.credentialsHint;
     }
 
     async expectedErrorContains(text : string) : Promise<void> {

@@ -2,8 +2,8 @@
  * Generates test-data/login-data.xlsx from the same rows used by CSV/JSON/YAML.
  * Run:  npx tsx tests/19_Data_Driven_Testing/util/generateExcel.ts
  */
-const path = require('path');
-const ExcelJS = require('exceljs');
+import path from 'path';
+import ExcelJS from 'exceljs';
 
 const rows = [
     ['valid credentials', 'admin@gamil.com', 'admin123', true, ''],
@@ -22,7 +22,7 @@ const rows = [
     sheet.addRow(['description', 'username', 'password', 'shouldPass', 'expectedError']);
     sheet.getRow(1).font = { bold: true };
     rows.forEach((r) => sheet.addRow(r));
-    sheet.columns.forEach((c: { width: number }) => (c.width = 24));
+    sheet.columns.forEach((c) => (c.width = 24));
 
     const out = path.join(__dirname, '..', 'test-data', 'login-data.xlsx');
     await workbook.xlsx.writeFile(out);

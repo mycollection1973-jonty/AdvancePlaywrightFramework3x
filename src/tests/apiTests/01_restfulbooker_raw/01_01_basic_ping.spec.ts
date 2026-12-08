@@ -1,7 +1,6 @@
 // 05-11-2026
 
 import { test, expect } from '@playwright/test';
-import { request } from 'node:http';
 
 // Ping Request
 // Ping request help you to test if the server is up
