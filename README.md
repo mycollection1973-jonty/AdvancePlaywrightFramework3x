@@ -141,7 +141,7 @@ Logins here read `src/testdata/logintestdata.json`; use `credentials` from `src/
 | `login.spec.ts` | Plain POM login — `LoginPage.open()` then `loginAs()` |
 | `login2.spec.ts` | The same login as explicit `test.step`s with logging |
 | `e2e/e2e-checkout.spec.ts` | Checkout on the page objects plus `DataGenerator` |
-| `e2e/login-error-user.spec.ts` | Signs in as `error_user` and confirms the inventory loaded |
+| `e2e/e2e_login-error-user.spec.ts` | Signs in as `error_user` and confirms the inventory loaded |
 | `e2e/e2e-checkout_validFixture.spec.ts` | Checkout and the locked-out login, both driven by fixtures |
 | `e2e/e2e-checkout.-with-visualStep.spec.ts` | Checkout where every step is a `visualStep` |
 | `e2e/e2e-checkout_validFixture_PonyTail_Review.spec.ts` | Leaner rewrite of the fixture checkout |
@@ -283,10 +283,21 @@ await visualStep(page, 'Open the cart', async () => {
 });
 ```
 
-Two things to know:
+A fourth argument passes Playwright's `mask` through to `page.screenshot()`. Use it when the page itself shows a value that should not end up in a shared report — the TTACart login page, for example, prints the shared password:
+
+```ts
+await visualStep(page, 'Login: sign in', async () => {
+    await loginPage.loginAs('standard_user', credentials.password);
+}, [loginPage.credentialsPanel()]);
+```
+
+Mask the panel element, not the inner text node. `[data-test="login-credentials"]` is only the username `<p>`; the password sits in the surrounding `.login-hint` box, which is what `LoginPage.credentialsPanel()` returns.
+
+Three things to know:
 
 - Nothing is attached unless `ATTACH_SCREENSHOTS=true` is set. The flag is read once when the module loads.
 - The reporter matches an attachment named `step-<index>-<slug>` to the step at that zero-based index, and `visualStep` counts only its own calls. So **every** `test.step` in a spec has to be a `visualStep`; drop in a plain one and every later screenshot lands on the wrong step.
+- Playwright's own `screenshot: 'on'` capture in `playwright.config.ts` is a separate image and is **not** masked. Masking only covers the `visualStep` attachments.
 
 `shot()` in `src/utils/stepScreenshot.ts` is the manual version — it takes the index you pass it, for one-off captures outside a `visualStep`.
 
@@ -339,14 +350,17 @@ The AI tabs are fed by the agents described under [AI agents](#ai-agents). The v
 ## Useful commands
 
 ```bash
-npx playwright test                          # all browsers, custom reporter
-npx playwright test --project=chromium       # single browser
-npx playwright test --ui                     # interactive UI mode
-npx playwright test --reporter=list          # console only, writes no report
-npx playwright test src/tests/apiTests       # API specs (needs the BASE_URL override, see API tests)
-npx playwright test src/tests/aiTests        # AI agent demos (skips without a provider key)
-npx playwright show-report                   # built-in HTML reporter (when enabled)
-npx tsc --noEmit                             # typecheck
+npx playwright test                                    # custom reporter + allure
+npx playwright test --project=chromium                 # single browser
+npx playwright test src/tests/e2e/e2e_login-error-user.spec.ts --project=chromium   # one spec, report still written
+npx playwright test --ui                               # interactive UI mode
+npx playwright test --reporter=list                    # console only, writes no report
+npx playwright test src/tests/apiTests                 # API specs (needs the BASE_URL override, see API tests)
+npx playwright test src/tests/aiTests                  # AI agent demos (skips without a provider key)
+npx playwright show-report                             # built-in HTML reporter (when enabled)
+npx tsc --noEmit                                       # typecheck
 ```
+
+> `--reporter` **replaces** the `reporter` array in `playwright.config.ts` rather than adding to it. Passing `--reporter=list` therefore skips `CustomReporter.ts`, and `tta-report/index.html` keeps pointing at the previous run — so a stale report can look like a fresh one. Drop the flag when you want the report. Check `tta-report/index.html` points at the timestamp of the run you just made before reading it.
 
 > `npx playwright test --list` also triggers the custom reporter and writes an empty report plus a flaky snapshot — use `--reporter=list` when you only want to enumerate tests.
